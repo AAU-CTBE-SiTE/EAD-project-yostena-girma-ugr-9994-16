@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          # cache: maven  # enable when Maven projects exist under backend/
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          # cache: npm
+          # cache-dependency-path: frontend/package-lock.json
+
+      - name: Day 1 placeholder – project structure check
+        run: |
+          echo "MindCare CI skeleton (Day 1). Business build/test steps will be enabled as services are added."
+          test -d backend
+          test -d frontend
+          test -d docker
+          test -d postman
+          test -f .env.example
+          test -f .gitignore
+          test -f README.md
+          echo "Structure check passed."
+
+      # --- Future: backend ---
+      # - name: Cache Maven dependencies
+      #   uses: actions/cache@v4
+      #   with:
+      #     path: ~/.m2/repository
+      #     key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
+      #     restore-keys: ${{ runner.os }}-m2-
+      # - name: Build backend services
+      #   run: mvn -B -f backend/... clean package
+      # - name: Run backend tests
+      #   run: mvn -B -f backend/... test
+      # - name: Upload test reports
+      #   uses: actions/upload-artifact@v4
+      #   if: always()
+      #   with:
+      #     name: surefire-reports
+      #     path: "**/target/surefire-reports/"
+
+      # --- Future: frontend ---
+      # - name: Install frontend dependencies
+      #   working-directory: frontend
+      #   run: npm ci
+      # - name: Build frontend
+      #   working-directory: frontend
+      #   run: npm run build
+
+      # --- Future: Docker images (typically main branch only) ---
+      # - name: Build Docker images
+      #   if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+      #   run: docker compose build
