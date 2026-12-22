@@ -1,0 +1,75 @@
+spring:
+  application:
+    name: user-service
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URI:http://localhost:8888}
+  cloud:
+    config:
+      fail-fast: true
+      retry:
+        max-attempts: 6
+  datasource:
+    url: jdbc:mysql://${USER_DB_HOST:localhost}:${USER_DB_PORT:3307}/${USER_DB_NAME:mindcare_user}?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: ${USER_DB_USER:mindcare}
+    password: ${USER_DB_PASSWORD:change-me}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
+server:
+  port: ${USER_SERVICE_PORT:8081}
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+mindcare:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  seed:
+    admin-email: ${ADMIN_EMAIL:admin@mindcare.local}
+    admin-password: ${ADMIN_PASSWORD:}
+    admin-first-name: ${ADMIN_FIRST_NAME:System}
+    admin-last-name: ${ADMIN_LAST_NAME:Administrator}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: docker
+    import: optional:configserver:${CONFIG_SERVER_URI:http://config-server:8888}
+  datasource:
+    url: jdbc:mysql://${USER_DB_HOST:user-db}:${USER_DB_PORT:3306}/${USER_DB_NAME:mindcare_user}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL:http://discovery-server:8761/eureka/}

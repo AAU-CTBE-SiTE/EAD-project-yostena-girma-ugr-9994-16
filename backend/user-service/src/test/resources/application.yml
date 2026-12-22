@@ -1,0 +1,34 @@
+spring:
+  cloud:
+    config:
+      enabled: false
+      import-check:
+        enabled: false
+  config:
+    import: "optional:configserver:"
+  datasource:
+    url: jdbc:h2:mem:mindcare_user;MODE=MySQL;DB_CLOSE_DELAY=-1;DATABASE_TO_LOWER=TRUE
+    username: sa
+    password:
+    driver-class-name: org.h2.Driver
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+    database-platform: org.hibernate.dialect.H2Dialect
+
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+mindcare:
+  jwt:
+    secret: test-only-mindcare-jwt-secret-key-32bytes
+    expiration-ms: 3600000
+  seed:
+    admin-email: admin@mindcare.local
+    admin-password: AdminPass123!
+    admin-first-name: System
+    admin-last-name: Administrator
