@@ -15,7 +15,7 @@ Pinned versions. Spring Boot and Spring Cloud versions must stay on a compatible
 | Database | MySQL | 8.x |
 | Auth | Spring Security + JWT | as provided by Spring Boot 3.4.x |
 | Password hashing | BCrypt | via Spring Security |
-| API docs | Springdoc OpenAPI | pin when business services are created (3.x line for Boot 3) |
+| API docs | Springdoc OpenAPI | 2.8.9 |
 | AI | Spring AI + Ollama | pin at AI phase (Spring AI major compatible with Boot 3.4) |
 | Monitoring | Spring Boot Actuator | included with Boot |
 | Tracing | OpenTelemetry + Jaeger | pin at monitoring phase (OTLP exporter) |

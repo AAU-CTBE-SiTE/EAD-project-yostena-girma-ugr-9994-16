@@ -1,5 +1,10 @@
 # Postman
 
-This folder will contain the MindCare API Postman collection used to exercise the REST APIs through the API Gateway.
+Import `MindCare.postman_collection.json` and send requests through the API Gateway at `http://localhost:8080`.
 
-The collection will be added after the backend services expose documented endpoints (Springdoc OpenAPI). Day 1 only reserves this folder.
+Set collection variables:
+
+- `baseUrl` – Gateway URL
+- `adminEmail` / `adminPassword` – seeded administrator credentials
+- `adminToken` – filled after administrator login
+- `patientToken` – filled after patient login

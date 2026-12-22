@@ -55,9 +55,11 @@ MindCare/
 └── DEPLOYMENT.md
 ```
 
-## Run infrastructure (Day 2)
+## Run infrastructure and User Service
 
-Requirements: Java 21, Maven 3.9.x, network access to the GitHub config repository.
+Requirements: Java 21, Maven 3.9.x, MySQL for the User Service database, network access to the GitHub config repository.
+
+Copy `.env.example` to `.env` and set at least `JWT_SECRET` (32+ characters), `USER_DB_*`, and `ADMIN_PASSWORD`. Export those variables in each terminal before starting services. Spring Boot does not load `.env` automatically.
 
 Start services in this order, each in its own terminal, from the repository root:
 
@@ -65,6 +67,7 @@ Start services in this order, each in its own terminal, from the repository root
 mvn -f backend/config-server/pom.xml spring-boot:run
 mvn -f backend/discovery-server/pom.xml spring-boot:run
 mvn -f backend/api-gateway/pom.xml spring-boot:run
+mvn -f backend/user-service/pom.xml spring-boot:run
 ```
 
 Default ports:
@@ -74,12 +77,20 @@ Default ports:
 | Config Server | http://localhost:8888 |
 | Eureka | http://localhost:8761 |
 | API Gateway | http://localhost:8080 |
+| User Service | http://localhost:8081 |
+| User MySQL | localhost:3307 / `mindcare_user` |
+
+The User Service owns its own MySQL database. For local `dev`, point `USER_DB_PORT` at the MySQL instance you are using (`3307` matches `.env.example`; a local MySQL install often uses `3306`).
 
 Verify:
 
 - Config from GitHub: http://localhost:8888/api-gateway/dev
-- Eureka dashboard lists `CONFIG-SERVER` and `API-GATEWAY`
+- Eureka dashboard lists `CONFIG-SERVER`, `API-GATEWAY`, and `USER-SERVICE`
 - Gateway health: http://localhost:8080/actuator/health
+- User Service health: http://localhost:8081/actuator/health
+- Patient registration: `POST http://localhost:8080/api/auth/register`
+- Login: `POST http://localhost:8080/api/auth/login`
+- User management (administrator JWT): `GET http://localhost:8080/api/users`
 
 To use a local clone of the config repository instead of GitHub:
 
@@ -106,4 +117,4 @@ Profiles: `dev` (default) and `docker`. Set `SPRING_PROFILES_ACTIVE=docker` when
 
 ## Current status
 
-**Day 2 – Spring Cloud infrastructure.** Eureka, Config Server (GitHub-backed), and API Gateway are implemented with `dev` / `docker` profiles. Business microservices and the React frontend are not implemented yet.
+**User Service.** Eureka, Config Server, and API Gateway are in place. User Service supports patient registration, BCrypt login with JWT, and administrator account management. Other business microservices and the React frontend are not implemented yet.
