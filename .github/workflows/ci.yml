@@ -20,7 +20,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          # cache: maven  # enable when Maven projects exist under backend/
+          cache: maven
+          cache-dependency-path: backend/pom.xml
 
       - name: Set up Node.js 20
         uses: actions/setup-node@v4
@@ -29,35 +30,15 @@ jobs:
           # cache: npm
           # cache-dependency-path: frontend/package-lock.json
 
-      - name: Day 1 placeholder – project structure check
-        run: |
-          echo "MindCare CI skeleton (Day 1). Business build/test steps will be enabled as services are added."
-          test -d backend
-          test -d frontend
-          test -d docker
-          test -d postman
-          test -f .env.example
-          test -f .gitignore
-          test -f README.md
-          echo "Structure check passed."
+      - name: Build and test backend infrastructure
+        run: mvn -B -f backend/pom.xml clean test
 
-      # --- Future: backend ---
-      # - name: Cache Maven dependencies
-      #   uses: actions/cache@v4
-      #   with:
-      #     path: ~/.m2/repository
-      #     key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-      #     restore-keys: ${{ runner.os }}-m2-
-      # - name: Build backend services
-      #   run: mvn -B -f backend/... clean package
-      # - name: Run backend tests
-      #   run: mvn -B -f backend/... test
-      # - name: Upload test reports
-      #   uses: actions/upload-artifact@v4
-      #   if: always()
-      #   with:
-      #     name: surefire-reports
-      #     path: "**/target/surefire-reports/"
+      - name: Upload test reports
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-reports
+          path: "**/target/surefire-reports/"
 
       # --- Future: frontend ---
       # - name: Install frontend dependencies

@@ -1,7 +1,5 @@
 # Deployment
 
-> Placeholder – detailed deployment steps will be completed when Docker Compose and service configuration are ready.
-
 ## Prerequisites
 
 - Java 21
@@ -19,7 +17,34 @@ See [docs/DEV_TOOLS_CHECKLIST.md](docs/DEV_TOOLS_CHECKLIST.md) and [docs/TECHNOL
 2. Set database passwords, JWT secret, and other values.
 3. Do not commit `.env`.
 
+Useful infrastructure variables:
+
+- `CONFIG_REPO_URI` – Git URL of the configuration repository
+- `CONFIG_SERVER_URI` – Config Server base URL
+- `EUREKA_CLIENT_SERVICE_URL` – Eureka default zone
+- `SPRING_PROFILES_ACTIVE` – `dev` or `docker`
+
 Secrets must not be stored in Git (main or config repository).
+
+## Local infrastructure startup
+
+Start in this order:
+
+1. Config Server (`8888`)
+2. Discovery Server / Eureka (`8761`)
+3. API Gateway (`8080`)
+
+```bash
+mvn -f backend/config-server/pom.xml spring-boot:run
+mvn -f backend/discovery-server/pom.xml spring-boot:run
+mvn -f backend/api-gateway/pom.xml spring-boot:run
+```
+
+Health checks:
+
+- http://localhost:8888/actuator/health
+- http://localhost:8761/actuator/health
+- http://localhost:8080/actuator/health
 
 ## Docker Compose
 
@@ -33,18 +58,26 @@ Expected stack (from the technical plan):
 - Jaeger, Ollama
 - Health checks, volumes, and profile-based config (`dev` / `docker`)
 
+`docker` profile hostnames are already prepared in service bootstrap files and the GitHub config repository (`discovery-server`, `config-server`).
+
 ## Config Server
 
-Config Server will read from:
+Config Server reads from:
 
 `https://github.com/AAU-CTBE-SiTE/EAD-project-yostena-girma-ugr-9994-16-config`
 
-Demonstrate config changes by updating a value in that repository and verifying the effect in a running service (documented later).
+Example inspection URLs:
+
+- http://localhost:8888/application/dev
+- http://localhost:8888/api-gateway/dev
+- http://localhost:8888/discovery-server/docker
+
+Demonstrate config changes by updating a non-secret value in that repository and verifying the effect in a running Config Client.
 
 ## Health checks
 
-Actuator health endpoints and Compose health checks will be documented here once services exist.
+Infrastructure services expose Actuator health at `/actuator/health`. Compose health checks will be added in the Docker phase.
 
 ## CI/CD
 
-GitHub Actions workflow: `.github/workflows/ci.yml` (skeleton on Day 1; build/test/image steps filled in later).
+GitHub Actions workflow: `.github/workflows/ci.yml` builds and tests the backend Maven modules.
