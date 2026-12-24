@@ -16,6 +16,7 @@
         <module>discovery-server</module>
         <module>api-gateway</module>
         <module>user-service</module>
+        <module>clinic-service</module>
     </modules>
 
     <properties>
