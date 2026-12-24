@@ -8,3 +8,4 @@ Set collection variables:
 - `adminEmail` / `adminPassword` – seeded administrator credentials
 - `adminToken` – filled after administrator login
 - `patientToken` – filled after patient login
+- `psychiatristToken` / `psychiatristUserId` / `psychiatristId` – used by Clinic Service requests

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MindCare",
-    "description": "MindCare APIs through the API Gateway. User Service endpoints for registration, login, and account management.",
+    "description": "MindCare APIs through the API Gateway. User Service and Clinic Service endpoints.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -9,7 +9,10 @@
     { "key": "adminEmail", "value": "admin@mindcare.local" },
     { "key": "adminPassword", "value": "change-me" },
     { "key": "adminToken", "value": "" },
-    { "key": "patientToken", "value": "" }
+    { "key": "patientToken", "value": "" },
+    { "key": "psychiatristToken", "value": "" },
+    { "key": "psychiatristUserId", "value": "" },
+    { "key": "psychiatristId", "value": "" }
   ],
   "item": [
     {
@@ -102,6 +105,91 @@
               "mode": "raw",
               "raw": "{\n  \"firstName\": \"Marta\",\n  \"lastName\": \"Ali\",\n  \"email\": \"marta@mindcare.local\",\n  \"password\": \"StaffPass1\",\n  \"role\": \"RECEPTIONIST\"\n}"
             }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clinic Service",
+      "item": [
+        {
+          "name": "Get clinic information",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clinic"
+          }
+        },
+        {
+          "name": "List specializations",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clinic/specializations"
+          }
+        },
+        {
+          "name": "Current consultation fee",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clinic/fees/current"
+          }
+        },
+        {
+          "name": "List psychiatrists",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/psychiatrists?page=0&size=20"
+          }
+        },
+        {
+          "name": "Create psychiatrist account",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/users",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Selam\",\n  \"lastName\": \"Tadesse\",\n  \"email\": \"selam@mindcare.local\",\n  \"password\": \"DoctorPass1\",\n  \"role\": \"PSYCHIATRIST\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create psychiatrist profile",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/psychiatrists",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{psychiatristUserId}},\n  \"firstName\": \"Selam\",\n  \"lastName\": \"Tadesse\",\n  \"licenseNumber\": \"PSY-100\",\n  \"bio\": \"Adult psychiatrist\",\n  \"specializationIds\": [1]\n}"
+            }
+          }
+        },
+        {
+          "name": "Add availability",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{psychiatristToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/availability",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"availableDate\": \"2026-12-28\",\n  \"startTime\": \"09:00:00\",\n  \"endTime\": \"12:00:00\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List one-hour slots",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/availability/slots?psychiatristId={{psychiatristId}}&date=2026-12-28"
           }
         }
       ]
