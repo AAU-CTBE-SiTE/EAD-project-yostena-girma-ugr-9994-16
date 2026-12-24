@@ -55,11 +55,11 @@ MindCare/
 └── DEPLOYMENT.md
 ```
 
-## Run infrastructure and User Service
+## Run infrastructure, User Service, and Clinic Service
 
-Requirements: Java 21, Maven 3.9.x, MySQL for the User Service database, network access to the GitHub config repository.
+Requirements: Java 21, Maven 3.9.x, MySQL databases for User Service and Clinic Service, network access to the GitHub config repository.
 
-Copy `.env.example` to `.env` and set at least `JWT_SECRET` (32+ characters), `USER_DB_*`, and `ADMIN_PASSWORD`. Export those variables in each terminal before starting services. Spring Boot does not load `.env` automatically.
+Copy `.env.example` to `.env` and set at least `JWT_SECRET` (32+ characters), `USER_DB_*`, `CLINIC_DB_*`, and `ADMIN_PASSWORD`. Export those variables in each terminal before starting services. Spring Boot does not load `.env` automatically.
 
 Start services in this order, each in its own terminal, from the repository root:
 
@@ -68,6 +68,7 @@ mvn -f backend/config-server/pom.xml spring-boot:run
 mvn -f backend/discovery-server/pom.xml spring-boot:run
 mvn -f backend/api-gateway/pom.xml spring-boot:run
 mvn -f backend/user-service/pom.xml spring-boot:run
+mvn -f backend/clinic-service/pom.xml spring-boot:run
 ```
 
 Default ports:
@@ -78,19 +79,25 @@ Default ports:
 | Eureka | http://localhost:8761 |
 | API Gateway | http://localhost:8080 |
 | User Service | http://localhost:8081 |
+| Clinic Service | http://localhost:8082 |
 | User MySQL | localhost:3307 / `mindcare_user` |
+| Clinic MySQL | localhost:3308 / `mindcare_clinic` |
 
-The User Service owns its own MySQL database. For local `dev`, point `USER_DB_PORT` at the MySQL instance you are using (`3307` matches `.env.example`; a local MySQL install often uses `3306`).
+Each data-owning service uses its own MySQL database. For local `dev`, point `USER_DB_PORT` and `CLINIC_DB_PORT` at the MySQL instances you are using.
 
 Verify:
 
 - Config from GitHub: http://localhost:8888/api-gateway/dev
-- Eureka dashboard lists `CONFIG-SERVER`, `API-GATEWAY`, and `USER-SERVICE`
+- Eureka dashboard lists `CONFIG-SERVER`, `API-GATEWAY`, `USER-SERVICE`, and `CLINIC-SERVICE`
 - Gateway health: http://localhost:8080/actuator/health
 - User Service health: http://localhost:8081/actuator/health
+- Clinic Service health: http://localhost:8082/actuator/health
 - Patient registration: `POST http://localhost:8080/api/auth/register`
 - Login: `POST http://localhost:8080/api/auth/login`
 - User management (administrator JWT): `GET http://localhost:8080/api/users`
+- Clinic information: `GET http://localhost:8080/api/clinic`
+- Psychiatrists: `GET http://localhost:8080/api/psychiatrists`
+- Available slots: `GET http://localhost:8080/api/availability/slots?psychiatristId=1&date=2026-12-28`
 
 To use a local clone of the config repository instead of GitHub:
 
@@ -117,4 +124,4 @@ Profiles: `dev` (default) and `docker`. Set `SPRING_PROFILES_ACTIVE=docker` when
 
 ## Current status
 
-**User Service.** Eureka, Config Server, and API Gateway are in place. User Service supports patient registration, BCrypt login with JWT, and administrator account management. Other business microservices and the React frontend are not implemented yet.
+**Clinic Service.** Eureka, Config Server, API Gateway, and User Service are in place. Clinic Service manages clinic information, psychiatrist profiles, specializations, availability, one-hour time slots, and consultation fees. Appointment Service, AI Service, and the React frontend are not implemented yet.
