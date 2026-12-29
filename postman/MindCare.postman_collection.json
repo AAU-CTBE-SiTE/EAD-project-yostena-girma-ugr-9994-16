@@ -10,6 +10,8 @@
     { "key": "adminPassword", "value": "change-me" },
     { "key": "adminToken", "value": "" },
     { "key": "patientToken", "value": "" },
+    { "key": "psychiatristEmail", "value": "selam@mindcare.local" },
+    { "key": "psychiatristPassword", "value": "DoctorPass1" },
     { "key": "psychiatristToken", "value": "" },
     { "key": "psychiatristUserId", "value": "" },
     { "key": "psychiatristId", "value": "" },
@@ -176,6 +178,29 @@
           }
         },
         {
+          "name": "Login psychiatrist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) { pm.collectionVariables.set('psychiatristToken', json.accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{psychiatristEmail}}\",\n  \"password\": \"{{psychiatristPassword}}\"\n}"
+            }
+          }
+        },
+        {
           "name": "Add availability",
           "request": {
             "method": "POST",
@@ -328,6 +353,29 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
             "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/history"
+          }
+        },
+        {
+          "name": "List psychiatrist appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{psychiatristToken}}" }],
+            "url": "{{baseUrl}}/api/appointments?page=0&size=20"
+          }
+        },
+        {
+          "name": "Patient cannot verify payment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/payments/{{paymentId}}/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Patient cannot verify\"\n}"
+            }
           }
         }
       ]
