@@ -1,0 +1,161 @@
+package com.mindcare.appointment;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.mindcare.appointment.client.ClinicDirectoryClient;
+import com.mindcare.appointment.client.UserDirectoryClient;
+import com.mindcare.appointment.dto.ClinicTimeSlotView;
+import com.mindcare.appointment.dto.ConsultationFeeView;
+import com.mindcare.appointment.dto.PsychiatristView;
+import com.mindcare.appointment.dto.UserAccountView;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import javax.crypto.SecretKey;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.Date;
+import java.util.List;
+import java.util.Set;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class AppointmentServiceIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @MockitoBean
+    private UserDirectoryClient userDirectoryClient;
+
+    @MockitoBean
+    private ClinicDirectoryClient clinicDirectoryClient;
+
+    private String patientToken;
+    private String receptionistToken;
+    private LocalDate date;
+
+    @BeforeEach
+    void setUp() {
+        date = LocalDate.now().plusDays(3);
+        patientToken = token(2L, "hana@mindcare.local", List.of("PATIENT"));
+        receptionistToken = token(4L, "marta@mindcare.local", List.of("RECEPTIONIST"));
+        when(userDirectoryClient.getCurrentUser(anyString())).thenReturn(
+                new UserAccountView(2L, "hana@mindcare.local", "Hana", "Bekele", true, Set.of("PATIENT"))
+        );
+        when(clinicDirectoryClient.getPsychiatrist(1L)).thenReturn(new PsychiatristView(1L, 7L, "Selam", "Tadesse", true));
+        when(clinicDirectoryClient.listSlots(anyLong(), any())).thenReturn(List.of(
+                new ClinicTimeSlotView(1L, date, LocalTime.of(9, 0), LocalTime.of(10, 0), 60),
+                new ClinicTimeSlotView(1L, date, LocalTime.of(10, 0), LocalTime.of(11, 0), 60)
+        ));
+        when(clinicDirectoryClient.getCurrentFee(1L)).thenReturn(
+                new ConsultationFeeView(1L, null, new BigDecimal("1500.00"), "ETB", 60, true)
+        );
+    }
+
+    @Test
+    void bookUploadVerifyAndConfirmAppointment() throws Exception {
+        mockMvc.perform(get("/api/appointments/slots")
+                        .param("psychiatristId", "1")
+                        .param("date", date.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].startTime").value("09:00:00"));
+
+        MvcResult booked = mockMvc.perform(post("/api/appointments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + patientToken)
+                        .content("""
+                                {
+                                  "psychiatristId": 1,
+                                  "appointmentDate": "%s",
+                                  "startTime": "09:00:00",
+                                  "reason": "First consultation"
+                                }
+                                """.formatted(date)))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("PENDING_PAYMENT"))
+                .andReturn();
+        long appointmentId = objectMapper.readTree(booked.getResponse().getContentAsString()).get("id").asLong();
+
+        mockMvc.perform(post("/api/appointments")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + patientToken)
+                        .content("""
+                                {
+                                  "psychiatristId": 1,
+                                  "appointmentDate": "%s",
+                                  "startTime": "09:00:00"
+                                }
+                                """.formatted(date)))
+                .andExpect(status().isConflict());
+
+        MockMultipartFile file = new MockMultipartFile("file", "receipt.png", "image/png", "proof".getBytes(StandardCharsets.UTF_8));
+        MvcResult uploaded = mockMvc.perform(multipart("/api/payments")
+                        .file(file)
+                        .param("appointmentId", String.valueOf(appointmentId))
+                        .header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SUBMITTED"))
+                .andReturn();
+        JsonNode proof = objectMapper.readTree(uploaded.getResponse().getContentAsString());
+        long paymentId = proof.get("id").asLong();
+
+        mockMvc.perform(patch("/api/payments/" + paymentId + "/verify")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + receptionistToken)
+                        .content("{\"note\":\"Payment received\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("VERIFIED"));
+
+        mockMvc.perform(patch("/api/appointments/" + appointmentId + "/confirm")
+                        .header("Authorization", "Bearer " + receptionistToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+
+        mockMvc.perform(get("/api/appointments")
+                        .param("status", "CONFIRMED")
+                        .header("Authorization", "Bearer " + patientToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(appointmentId));
+    }
+
+    private String token(Long userId, String email, List<String> roles) {
+        SecretKey key = Keys.hmacShaKeyFor("test-only-mindcare-jwt-secret-key-32bytes".getBytes(StandardCharsets.UTF_8));
+        Instant now = Instant.now();
+        return Jwts.builder()
+                .subject(email)
+                .claim("uid", userId)
+                .claim("roles", roles)
+                .issuedAt(Date.from(now))
+                .expiration(Date.from(now.plusSeconds(3600)))
+                .signWith(key)
+                .compact();
+    }
+}
