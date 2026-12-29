@@ -53,6 +53,10 @@ temp/
 **/failsafe-reports/
 test-output/
 
+# Uploaded payment proofs
+backend/appointment-service/data/
+data/payment-proofs/
+
 # Docker overrides with local secrets
 docker-compose.override.yml
 
