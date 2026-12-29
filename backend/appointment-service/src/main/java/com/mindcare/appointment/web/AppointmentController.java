@@ -22,6 +22,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -60,6 +61,7 @@ public class AppointmentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('PATIENT')")
     @SecurityRequirement(name = "bearer-jwt")
     @Operation(summary = "Request an online appointment as a patient")
     public AppointmentResponse book(@Valid @RequestBody BookAppointmentRequest request, Authentication authentication) {
@@ -68,6 +70,7 @@ public class AppointmentController {
 
     @PostMapping("/walk-in")
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasRole('RECEPTIONIST')")
     @SecurityRequirement(name = "bearer-jwt")
     @Operation(summary = "Create a walk-in appointment as a receptionist")
     public AppointmentResponse walkIn(@Valid @RequestBody WalkInAppointmentRequest request, Authentication authentication) {
@@ -112,6 +115,7 @@ public class AppointmentController {
     }
 
     @PatchMapping("/{id}/confirm")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMINISTRATOR')")
     @SecurityRequirement(name = "bearer-jwt")
     @Operation(summary = "Confirm an appointment after payment verification")
     public AppointmentResponse confirm(@PathVariable("id") Long id, Authentication authentication) {
