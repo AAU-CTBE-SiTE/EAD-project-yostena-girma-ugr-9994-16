@@ -37,6 +37,8 @@ Start in this order:
 5. User Service (`8081`)
 6. MySQL database for Clinic Service (`mindcare_clinic`)
 7. Clinic Service (`8082`)
+8. MySQL database for Appointment Service (`mindcare_appointment`)
+9. Appointment Service (`8083`)
 
 ```bash
 mvn -f backend/config-server/pom.xml spring-boot:run
@@ -44,11 +46,14 @@ mvn -f backend/discovery-server/pom.xml spring-boot:run
 mvn -f backend/api-gateway/pom.xml spring-boot:run
 mvn -f backend/user-service/pom.xml spring-boot:run
 mvn -f backend/clinic-service/pom.xml spring-boot:run
+mvn -f backend/appointment-service/pom.xml spring-boot:run
 ```
 
 User Service requires `JWT_SECRET`, `USER_DB_HOST`, `USER_DB_PORT`, `USER_DB_NAME`, `USER_DB_USER`, and `USER_DB_PASSWORD`. Set `ADMIN_PASSWORD` to seed the first administrator account.
 
 Clinic Service requires the same `JWT_SECRET` plus `CLINIC_DB_HOST`, `CLINIC_DB_PORT`, `CLINIC_DB_NAME`, `CLINIC_DB_USER`, and `CLINIC_DB_PASSWORD`.
+
+Appointment Service requires the same `JWT_SECRET` plus `APPOINTMENT_DB_HOST`, `APPOINTMENT_DB_PORT`, `APPOINTMENT_DB_NAME`, `APPOINTMENT_DB_USER`, and `APPOINTMENT_DB_PASSWORD`.
 
 Health checks:
 
@@ -57,6 +62,7 @@ Health checks:
 - http://localhost:8080/actuator/health
 - http://localhost:8081/actuator/health
 - http://localhost:8082/actuator/health
+- http://localhost:8083/actuator/health
 
 ## Docker Compose
 
