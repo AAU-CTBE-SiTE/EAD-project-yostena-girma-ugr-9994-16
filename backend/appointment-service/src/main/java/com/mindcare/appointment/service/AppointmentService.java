@@ -186,11 +186,9 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponse cancel(Long id, CancelAppointmentRequest request, AuthenticatedUser actor) {
         Appointment appointment = requireVisible(id, actor);
+        requireCanChangeSchedule(appointment, actor);
         if (appointment.getStatus() == AppointmentStatus.CANCELLED) {
             throw new ApiException(HttpStatus.CONFLICT, "Already cancelled", "This appointment is already cancelled");
-        }
-        if (actor.hasRole("PATIENT") && !isStaff(actor) && !appointment.getPatientId().equals(actor.userId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Forbidden", "Patients can cancel only their own appointments");
         }
         AppointmentStatus previous = appointment.getStatus();
         appointment.setStatus(AppointmentStatus.CANCELLED);
@@ -206,6 +204,7 @@ public class AppointmentService {
     @Transactional
     public AppointmentResponse reschedule(Long id, RescheduleAppointmentRequest request, AuthenticatedUser actor) {
         Appointment appointment = requireVisible(id, actor);
+        requireCanChangeSchedule(appointment, actor);
         if (CLOSED_STATUSES.contains(appointment.getStatus())) {
             throw new ApiException(HttpStatus.CONFLICT, "Cannot reschedule", "A cancelled appointment cannot be rescheduled");
         }
@@ -327,6 +326,16 @@ public class AppointmentService {
         if (patient.roles() == null || !patient.roles().contains("PATIENT")) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid account", "Appointments can be booked only for a patient account");
         }
+    }
+
+    private void requireCanChangeSchedule(Appointment appointment, AuthenticatedUser actor) {
+        if (isStaff(actor)) {
+            return;
+        }
+        if (actor.hasRole("PATIENT") && appointment.getPatientId().equals(actor.userId())) {
+            return;
+        }
+        throw new ApiException(HttpStatus.FORBIDDEN, "Forbidden", "Only the patient or clinic staff can cancel or reschedule this appointment");
     }
 
     private boolean isStaff(AuthenticatedUser actor) {
