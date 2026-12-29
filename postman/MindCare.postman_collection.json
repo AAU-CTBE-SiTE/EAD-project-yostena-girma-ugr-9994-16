@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MindCare",
-    "description": "MindCare APIs through the API Gateway. User Service and Clinic Service endpoints.",
+    "description": "MindCare APIs through the API Gateway. User, Clinic, and Appointment Service endpoints.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -12,7 +12,12 @@
     { "key": "patientToken", "value": "" },
     { "key": "psychiatristToken", "value": "" },
     { "key": "psychiatristUserId", "value": "" },
-    { "key": "psychiatristId", "value": "" }
+    { "key": "psychiatristId", "value": "" },
+    { "key": "receptionistEmail", "value": "marta@mindcare.local" },
+    { "key": "receptionistPassword", "value": "StaffPass1" },
+    { "key": "receptionistToken", "value": "" },
+    { "key": "appointmentId", "value": "" },
+    { "key": "paymentId", "value": "" }
   ],
   "item": [
     {
@@ -190,6 +195,139 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/availability/slots?psychiatristId={{psychiatristId}}&date=2026-12-28"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Appointment Service",
+      "item": [
+        {
+          "name": "Login receptionist",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.accessToken) { pm.collectionVariables.set('receptionistToken', json.accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{receptionistEmail}}\",\n  \"password\": \"{{receptionistPassword}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "List open appointment slots",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/appointments/slots?psychiatristId={{psychiatristId}}&date=2026-12-31"
+          }
+        },
+        {
+          "name": "Book appointment",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.id) { pm.collectionVariables.set('appointmentId', json.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{patientToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/appointments",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"psychiatristId\": {{psychiatristId}},\n  \"appointmentDate\": \"2026-12-31\",\n  \"startTime\": \"09:00:00\",\n  \"reason\": \"First consultation\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Upload payment proof",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.id) { pm.collectionVariables.set('paymentId', json.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/payments?appointmentId={{appointmentId}}",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "file", "type": "file", "src": [] }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List submitted payments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{receptionistToken}}" }],
+            "url": "{{baseUrl}}/api/payments?status=SUBMITTED&page=0&size=20"
+          }
+        },
+        {
+          "name": "Verify payment",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{receptionistToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/payments/{{paymentId}}/verify",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Payment received\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Confirm appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [{ "key": "Authorization", "value": "Bearer {{receptionistToken}}" }],
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/confirm"
+          }
+        },
+        {
+          "name": "List patient appointments",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/appointments?page=0&size=20"
+          }
+        },
+        {
+          "name": "Appointment history",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{patientToken}}" }],
+            "url": "{{baseUrl}}/api/appointments/{{appointmentId}}/history"
           }
         }
       ]
