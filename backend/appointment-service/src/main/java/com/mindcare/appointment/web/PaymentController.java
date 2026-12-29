@@ -17,6 +17,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -44,6 +45,7 @@ public class PaymentController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
+    @PreAuthorize("hasAnyRole('PATIENT', 'RECEPTIONIST')")
     @Operation(summary = "Upload a payment proof screenshot or receipt")
     public PaymentProofResponse upload(
             @RequestParam(name = "appointmentId") Long appointmentId,
@@ -54,6 +56,7 @@ public class PaymentController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMINISTRATOR')")
     @Operation(summary = "List payment proofs with pagination and status filter")
     public Page<PaymentProofResponse> list(
             @RequestParam(name = "status", required = false) PaymentProofStatus status,
@@ -80,6 +83,7 @@ public class PaymentController {
     }
 
     @PatchMapping("/{id}/verify")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMINISTRATOR')")
     @Operation(summary = "Verify a submitted payment proof")
     public PaymentProofResponse verify(
             @PathVariable("id") Long id,
@@ -90,6 +94,7 @@ public class PaymentController {
     }
 
     @PatchMapping("/{id}/reject")
+    @PreAuthorize("hasAnyRole('RECEPTIONIST', 'ADMINISTRATOR')")
     @Operation(summary = "Reject a submitted payment proof")
     public PaymentProofResponse reject(
             @PathVariable("id") Long id,
