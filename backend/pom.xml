@@ -17,6 +17,7 @@
         <module>api-gateway</module>
         <module>user-service</module>
         <module>clinic-service</module>
+        <module>appointment-service</module>
     </modules>
 
     <properties>
