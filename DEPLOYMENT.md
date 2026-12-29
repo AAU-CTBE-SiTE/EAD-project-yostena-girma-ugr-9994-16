@@ -55,6 +55,15 @@ Clinic Service requires the same `JWT_SECRET` plus `CLINIC_DB_HOST`, `CLINIC_DB_
 
 Appointment Service requires the same `JWT_SECRET` plus `APPOINTMENT_DB_HOST`, `APPOINTMENT_DB_PORT`, `APPOINTMENT_DB_NAME`, `APPOINTMENT_DB_USER`, and `APPOINTMENT_DB_PASSWORD`.
 
+Appointment Service calls Clinic Service for psychiatrist profiles, one-hour slots, and fees, and User Service for the signed-in or walk-in patient account. Those calls use Eureka service names, a 2 second connect timeout, and a 3 second read timeout. If Clinic Service or User Service is down, the API returns `503` with a ProblemDetail response instead of creating an incomplete appointment.
+
+Authorization is enforced in each service with JWT roles:
+
+- Patient: own profile, own appointments, own payment proof upload
+- Receptionist: walk-in booking, payment review, appointment confirmation
+- Psychiatrist: own appointments and own availability
+- Administrator: user accounts, clinic settings, and appointment oversight
+
 Health checks:
 
 - http://localhost:8888/actuator/health
