@@ -74,6 +74,19 @@ class ClinicServiceIntegrationTest {
                 .andReturn();
         long specializationId = objectMapper.readTree(specializations.getResponse().getContentAsString()).get(0).get("id").asLong();
 
+        mockMvc.perform(post("/api/availability")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer " + patientToken)
+                        .content("""
+                                {
+                                  "psychiatristId": 1,
+                                  "availableDate": "%s",
+                                  "startTime": "09:00:00",
+                                  "endTime": "12:00:00"
+                                }
+                                """.formatted(LocalDate.now().plusDays(2))))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(post("/api/psychiatrists")
                         .contentType(MediaType.APPLICATION_JSON)
                         .header("Authorization", "Bearer " + patientToken)
