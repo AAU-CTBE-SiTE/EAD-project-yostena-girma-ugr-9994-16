@@ -48,10 +48,8 @@ public class PaymentProofService {
 
     @Transactional
     public PaymentProofResponse upload(Long appointmentId, MultipartFile file, AuthenticatedUser actor) {
-        Appointment appointment = appointmentService.requireVisible(appointmentId, actor);
-        if (actor.hasRole("PATIENT") && !isStaff(actor) && !appointment.getPatientId().equals(actor.userId())) {
-            throw new ApiException(HttpStatus.FORBIDDEN, "Forbidden", "Patients can upload payment proof only for their own appointments");
-        }
+        Appointment appointment = appointmentService.require(appointmentId);
+        requireCanUpload(appointment, actor);
         if (appointment.getStatus() != AppointmentStatus.PENDING_PAYMENT
                 && appointment.getStatus() != AppointmentStatus.PAYMENT_REJECTED) {
             throw new ApiException(HttpStatus.CONFLICT, "Cannot upload", "Payment proof can be uploaded only while the appointment is waiting for payment");
@@ -93,7 +91,8 @@ public class PaymentProofService {
 
     @Transactional(readOnly = true)
     public List<PaymentProofResponse> listForAppointment(Long appointmentId, AuthenticatedUser actor) {
-        appointmentService.requireVisible(appointmentId, actor);
+        Appointment appointment = appointmentService.require(appointmentId);
+        requireCanViewPayment(appointment, actor);
         return paymentProofRepository.findByAppointmentIdOrderByUploadedAtDesc(appointmentId).stream()
                 .map(AppointmentMapper::toResponse)
                 .toList();
@@ -157,8 +156,28 @@ public class PaymentProofService {
     private PaymentProof requireVisible(Long id, AuthenticatedUser actor) {
         PaymentProof proof = paymentProofRepository.findById(id)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Payment proof not found", "No payment proof exists with id " + id));
-        appointmentService.requireVisible(proof.getAppointment().getId(), actor);
+        requireCanViewPayment(proof.getAppointment(), actor);
         return proof;
+    }
+
+    private void requireCanUpload(Appointment appointment, AuthenticatedUser actor) {
+        if (actor.hasRole("RECEPTIONIST")) {
+            return;
+        }
+        if (actor.hasRole("PATIENT") && appointment.getPatientId().equals(actor.userId())) {
+            return;
+        }
+        throw new ApiException(HttpStatus.FORBIDDEN, "Forbidden", "Only the patient or a receptionist can upload payment proof");
+    }
+
+    private void requireCanViewPayment(Appointment appointment, AuthenticatedUser actor) {
+        if (isStaff(actor)) {
+            return;
+        }
+        if (actor.hasRole("PATIENT") && appointment.getPatientId().equals(actor.userId())) {
+            return;
+        }
+        throw new ApiException(HttpStatus.FORBIDDEN, "Forbidden", "You cannot access this payment proof");
     }
 
     private boolean isStaff(AuthenticatedUser actor) {
