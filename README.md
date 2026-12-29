@@ -104,6 +104,7 @@ Verify:
 - Available slots: `GET http://localhost:8080/api/availability/slots?psychiatristId=1&date=2026-12-28`
 - Open appointment slots: `GET http://localhost:8080/api/appointments/slots?psychiatristId=1&date=2026-12-31`
 - Book appointment (patient JWT): `POST http://localhost:8080/api/appointments`
+- Role check: a patient JWT must receive `403` for `GET http://localhost:8080/api/users` and `PATCH http://localhost:8080/api/payments/{id}/verify`
 
 To use a local clone of the config repository instead of GitHub:
 
@@ -130,4 +131,4 @@ Profiles: `dev` (default) and `docker`. Set `SPRING_PROFILES_ACTIVE=docker` when
 
 ## Current status
 
-**Appointment Service.** Eureka, Config Server, API Gateway, User Service, and Clinic Service are in place. Appointment Service supports patient booking, walk-in booking, one-hour slots, double-booking prevention, payment proof upload, receptionist verification, confirmation, cancellation, rescheduling, history, and paginated listing. AI Service and the React frontend are not implemented yet.
+**Microservice communication and security.** Eureka, Config Server, API Gateway, User Service, Clinic Service, and Appointment Service are in place. Services call each other with RestClient, connection/read timeouts, and clear errors when a downstream service is unavailable. JWT authentication and role checks limit Patient, Receptionist, Psychiatrist, and Administrator access. AI Service and the React frontend are not implemented yet.
