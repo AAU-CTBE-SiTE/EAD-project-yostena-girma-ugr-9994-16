@@ -72,6 +72,16 @@ mvn -f backend/clinic-service/pom.xml spring-boot:run
 mvn -f backend/appointment-service/pom.xml spring-boot:run
 ```
 
+Start the React frontend in another terminal:
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+The website runs at http://localhost:5173 and calls the Gateway at `VITE_API_BASE_URL` (`http://localhost:8080`).
+
 Default ports:
 
 | Service | URL |
@@ -131,4 +141,4 @@ Profiles: `dev` (default) and `docker`. Set `SPRING_PROFILES_ACTIVE=docker` when
 
 ## Current status
 
-**Microservice communication and security.** Eureka, Config Server, API Gateway, User Service, Clinic Service, and Appointment Service are in place. Services call each other with RestClient, connection/read timeouts, and clear errors when a downstream service is unavailable. JWT authentication and role checks limit Patient, Receptionist, Psychiatrist, and Administrator access. AI Service and the React frontend are not implemented yet.
+**Frontend.** Eureka, Config Server, API Gateway, User Service, Clinic Service, and Appointment Service are in place. The React + Vite frontend provides the public booking page, sign-in, and role portals for patients, receptionists, psychiatrists, and administrators. AI Service is not implemented yet.
