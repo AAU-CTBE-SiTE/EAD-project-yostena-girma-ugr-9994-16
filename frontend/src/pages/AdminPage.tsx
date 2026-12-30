@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { api, ApiError, type Appointment, type Fee, type Page, type Psychiatrist, type User } from '../api'
+import { api, ApiError, type Appointment, type ClinicInfo, type Fee, type Page, type Psychiatrist, type Role, type User } from '../api'
 import { useAuth } from '../auth'
 import { CalendarIcon, CheckIcon, HourglassIcon, PersonIcon, SendIcon, SparkIcon } from '../components/Icons'
 import { AppShell, Modal } from '../components/Layout'
@@ -11,27 +11,31 @@ export function AdminPage() {
   const [doctors, setDoctors] = useState<Psychiatrist[]>([])
   const [users, setUsers] = useState<User[]>([])
   const [fee, setFee] = useState<Fee | null>(null)
+  const [clinic, setClinic] = useState<ClinicInfo | null>(null)
   const [question, setQuestion] = useState('How many appointments are waiting for payment verification?')
   const [answer, setAnswer] = useState('')
   const [error, setError] = useState('')
   const [creating, setCreating] = useState(false)
   const [editingFee, setEditingFee] = useState(false)
+  const [editingClinic, setEditingClinic] = useState(false)
   const [loading, setLoading] = useState(true)
 
   async function load() {
     if (!token) return
     setLoading(true)
     try {
-      const [appointmentPage, doctorPage, userPage, currentFee] = await Promise.all([
+      const [appointmentPage, doctorPage, userPage, currentFee, clinicInfo] = await Promise.all([
         api<Page<Appointment>>('/api/appointments?page=0&size=100', {}, token),
         api<Page<Psychiatrist>>('/api/psychiatrists?page=0&size=50', {}, token),
         api<Page<User>>('/api/users?page=0&size=50', {}, token),
         api<Fee>('/api/clinic/fees/current'),
+        api<ClinicInfo>('/api/clinic'),
       ])
       setAppointments(appointmentPage.content)
       setDoctors(doctorPage.content)
-      setUsers(userPage.content.filter((item) => item.roles.some((role) => role !== 'PATIENT')))
+      setUsers(userPage.content)
       setFee(currentFee)
+      setClinic(clinicInfo)
       const waiting = appointmentPage.content.filter((item) => item.status === 'PAYMENT_SUBMITTED')
       setAnswer(`There are currently ${waiting.length} appointments waiting for payment verification.`)
     } catch (err) {
@@ -134,8 +138,15 @@ export function AdminPage() {
           })}
           <div className="queue-tools" style={{ marginTop: 32 }}>
             <div>
-              <h2>Staff Accounts & Clinic Fee</h2>
-              <p className="lede">Manage receptionist and psychiatrist access permissions, and set the standard 1-hour fee.</p>
+              <h2>Clinic Information</h2>
+              <p className="lede">{clinic ? `${clinic.name} · ${clinic.address}, ${clinic.city}` : 'Loading clinic details…'}</p>
+            </div>
+            <button className="btn-outline" onClick={() => setEditingClinic(true)}>Edit clinic information</button>
+          </div>
+          <div className="queue-tools" style={{ marginTop: 32 }}>
+            <div>
+              <h2>User Accounts & Clinic Fee</h2>
+              <p className="lede">Assign roles, activate or deactivate accounts, and set the standard 1-hour fee.</p>
             </div>
             <div className="fee-pill">
               <div>
@@ -149,9 +160,17 @@ export function AdminPage() {
             <article className="staff-row" key={staff.id}>
               <div>
                 <strong>{fullName(staff.firstName, staff.lastName)}</strong>
-                <div className="meta">{staff.roles.filter((role) => role !== 'PATIENT').join(' · ')}</div>
+                <div className="meta">{staff.roles.join(' · ') || 'PATIENT'}</div>
               </div>
               <div className="row-actions">
+                <select
+                  value={primaryRole(staff.roles)}
+                  onChange={(event) => token && api(`/api/users/${staff.id}/roles`, { method: 'PUT', body: JSON.stringify({ roles: [event.target.value] }) }, token).then(() => load()).catch((err) => setError(err instanceof ApiError ? err.message : 'Unable to update roles'))}
+                >
+                  {(['PATIENT', 'RECEPTIONIST', 'PSYCHIATRIST', 'ADMINISTRATOR'] as Role[]).map((role) => (
+                    <option key={role} value={role}>{role}</option>
+                  ))}
+                </select>
                 <span className={staff.active ? 'badge success' : 'badge'}>{staff.active ? 'Active' : 'Inactive'}</span>
                 <button className="btn-outline" onClick={() => token && api(`/api/users/${staff.id}/status`, { method: 'PATCH', body: JSON.stringify({ active: !staff.active }) }, token).then(() => load()).catch((err) => setError(err instanceof ApiError ? err.message : 'Unable to update staff status'))}>
                   {staff.active ? 'Deactivate' : 'Activate'}
@@ -185,8 +204,13 @@ export function AdminPage() {
       </section>
       {creating && token && <CreateStaffModal token={token} onClose={() => setCreating(false)} onSaved={() => { setCreating(false); void load() }} />}
       {editingFee && token && <FeeModal token={token} current={fee} onClose={() => setEditingFee(false)} onSaved={() => { setEditingFee(false); void load() }} />}
+      {editingClinic && token && clinic && <ClinicModal token={token} current={clinic} onClose={() => setEditingClinic(false)} onSaved={() => { setEditingClinic(false); void load() }} />}
     </AppShell>
   )
+}
+
+function primaryRole(roles: Role[]): Role {
+  return (['ADMINISTRATOR', 'PSYCHIATRIST', 'RECEPTIONIST', 'PATIENT'] as Role[]).find((role) => roles.includes(role)) ?? 'PATIENT'
 }
 
 function CreateStaffModal({ token, onClose, onSaved }: { token: string; onClose: () => void; onSaved: () => void }) {
@@ -228,6 +252,42 @@ function CreateStaffModal({ token, onClose, onSaved }: { token: string; onClose:
         {error && <p className="error-text">{error}</p>}
         <div className="row-actions">
           <button className="btn">Create</button>
+          <button type="button" className="btn-outline" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+function ClinicModal({ token, current, onClose, onSaved }: { token: string; current: ClinicInfo; onClose: () => void; onSaved: () => void }) {
+  const [form, setForm] = useState(current)
+  const [error, setError] = useState('')
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    try {
+      await api('/api/clinic', {
+        method: 'PUT',
+        body: JSON.stringify(form),
+      }, token)
+      onSaved()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to update clinic information')
+    }
+  }
+  return (
+    <Modal onClose={onClose}>
+      <form onSubmit={save}>
+        <h2>Edit clinic information</h2>
+        <label className="field">Name<input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
+        <label className="field">Description<textarea value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} required /></label>
+        <label className="field">Address<input value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} required /></label>
+        <label className="field">City<input value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} required /></label>
+        <label className="field">Phone<input value={form.phoneNumber} onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })} required /></label>
+        <label className="field">Email<input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></label>
+        <label className="field">Opening hours<input value={form.openingHours} onChange={(e) => setForm({ ...form, openingHours: e.target.value })} required /></label>
+        {error && <p className="error-text">{error}</p>}
+        <div className="row-actions">
+          <button className="btn">Save clinic information</button>
           <button type="button" className="btn-outline" onClick={onClose}>Cancel</button>
         </div>
       </form>
