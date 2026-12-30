@@ -59,7 +59,16 @@ MindCare/
 
 Requirements: Java 21, Maven 3.9.x, MySQL databases for User Service, Clinic Service, and Appointment Service, network access to the GitHub config repository.
 
-Copy `.env.example` to `.env` and set at least `JWT_SECRET` (32+ characters), `USER_DB_*`, `CLINIC_DB_*`, `APPOINTMENT_DB_*`, and `ADMIN_PASSWORD`. Export those variables in each terminal before starting services. Spring Boot does not load `.env` automatically.
+Copy `.env.example` to `.env` and set at least `JWT_SECRET` (32+ characters), `USER_DB_*`, `CLINIC_DB_*`, `APPOINTMENT_DB_*`, and the login passwords `ADMIN_PASSWORD`, `PATIENT_PASSWORD`, `RECEPTIONIST_PASSWORD`, and `PSYCHIATRIST_PASSWORD`. Export those variables in each terminal before starting services. Spring Boot does not load `.env` automatically.
+
+Local login emails and passwords for each role are stored in `.env`:
+
+| Role | Email variable | Password variable |
+|---|---|---|
+| Patient | `PATIENT_EMAIL` | `PATIENT_PASSWORD` |
+| Receptionist | `RECEPTIONIST_EMAIL` | `RECEPTIONIST_PASSWORD` |
+| Psychiatrist | `PSYCHIATRIST_EMAIL` | `PSYCHIATRIST_PASSWORD` |
+| Administrator | `ADMIN_EMAIL` | `ADMIN_PASSWORD` |
 
 Start services in this order, each in its own terminal, from the repository root:
 
