@@ -88,6 +88,19 @@ export function ReceptionPage() {
     confirmedToday: appointments.filter((item) => item.status === 'CONFIRMED' && item.appointmentDate === today).length,
   }), [appointments, today])
 
+  async function cancelSelected() {
+    if (!token || !selected) return
+    try {
+      await api(`/api/appointments/${selected.id}/cancel`, {
+        method: 'PATCH',
+        body: JSON.stringify({ reason: 'Cancelled by reception' }),
+      }, token)
+      await load()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Unable to cancel this appointment')
+    }
+  }
+
   async function review(action: 'verify' | 'reject') {
     if (!token || !selected) return
     const proof = payments.find((item) => item.appointmentId === selected.id && item.status === 'SUBMITTED')
@@ -211,6 +224,7 @@ export function ReceptionPage() {
                 <button className="btn-green" onClick={() => void review('verify')} disabled={selected.status !== 'PAYMENT_SUBMITTED'}>Verify & Confirm</button>
                 <button className="btn-outline" onClick={() => setRescheduleOpen(true)}>Reschedule</button>
                 <button className="btn-danger" onClick={() => void review('reject')} disabled={selected.status !== 'PAYMENT_SUBMITTED'}>Reject</button>
+                <button className="btn-outline" onClick={() => void cancelSelected()} disabled={selected.status === 'CANCELLED'}>Cancel appointment</button>
               </div>
             </>
           )}
@@ -232,12 +246,29 @@ export function ReceptionPage() {
 }
 
 function WalkInModal({ token, doctors, onClose, onSaved }: { token: string; doctors: Psychiatrist[]; onClose: () => void; onSaved: () => void }) {
+  const [mode, setMode] = useState<'find' | 'register'>('find')
+  const [email, setEmail] = useState('')
+  const [patients, setPatients] = useState<User[]>([])
   const [patientId, setPatientId] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [phoneNumber, setPhoneNumber] = useState('')
+  const [password, setPassword] = useState('Password1')
   const [psychiatristId, setPsychiatristId] = useState(doctors[0]?.id ?? 0)
   const [date, setDate] = useState(isoDate(new Date()))
   const [slots, setSlots] = useState<Slot[]>([])
   const [startTime, setStartTime] = useState('')
   const [error, setError] = useState('')
+
+  useEffect(() => {
+    if (mode !== 'find') return
+    api<Page<User>>(`/api/users?role=PATIENT&page=0&size=50${email ? `&email=${encodeURIComponent(email)}` : ''}`, {}, token)
+      .then((page) => {
+        setPatients(page.content)
+        setPatientId((current) => page.content.some((item) => String(item.id) === current) ? current : String(page.content[0]?.id ?? ''))
+      })
+      .catch((err) => setError(err instanceof ApiError ? err.message : 'Unable to load patients'))
+  }, [email, mode, token])
 
   useEffect(() => {
     if (!psychiatristId) return
@@ -252,9 +283,17 @@ function WalkInModal({ token, doctors, onClose, onSaved }: { token: string; doct
   async function save(event: FormEvent) {
     event.preventDefault()
     try {
+      let selectedPatientId = Number(patientId)
+      if (mode === 'register') {
+        const created = await api<User>('/api/auth/register', {
+          method: 'POST',
+          body: JSON.stringify({ firstName, lastName, email, password, phoneNumber }),
+        })
+        selectedPatientId = created.id
+      }
       await api('/api/appointments/walk-in', {
         method: 'POST',
-        body: JSON.stringify({ patientId: Number(patientId), psychiatristId, appointmentDate: date, startTime }),
+        body: JSON.stringify({ patientId: selectedPatientId, psychiatristId, appointmentDate: date, startTime }),
       }, token)
       onSaved()
     } catch (err) {
@@ -266,7 +305,31 @@ function WalkInModal({ token, doctors, onClose, onSaved }: { token: string; doct
     <Modal onClose={onClose}>
       <form onSubmit={save}>
         <h2>Register Walk-In</h2>
-        <label className="field">Patient ID<input value={patientId} onChange={(e) => setPatientId(e.target.value)} required /></label>
+        <div className="tabs">
+          <button type="button" className={mode === 'find' ? 'active' : ''} onClick={() => setMode('find')}>Find patient</button>
+          <button type="button" className={mode === 'register' ? 'active' : ''} onClick={() => setMode('register')}>Register patient</button>
+        </div>
+        {mode === 'find' ? (
+          <>
+            <label className="field">Search by email<input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="hana@mindcare.local" /></label>
+            <label className="field">Patient
+              <select value={patientId} onChange={(e) => setPatientId(e.target.value)} required>
+                {patients.length === 0 && <option value="">No matching patients</option>}
+                {patients.map((patient) => (
+                  <option key={patient.id} value={patient.id}>{fullName(patient.firstName, patient.lastName)} · {patient.email}</option>
+                ))}
+              </select>
+            </label>
+          </>
+        ) : (
+          <>
+            <label className="field">First name<input value={firstName} onChange={(e) => setFirstName(e.target.value)} required /></label>
+            <label className="field">Last name<input value={lastName} onChange={(e) => setLastName(e.target.value)} required /></label>
+            <label className="field">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
+            <label className="field">Phone number<input value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} /></label>
+            <label className="field">Temporary password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} /></label>
+          </>
+        )}
         <label className="field">Psychiatrist
           <select value={psychiatristId} onChange={(e) => setPsychiatristId(Number(e.target.value))}>
             {doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctorName(doctor.firstName, doctor.lastName)}</option>)}
