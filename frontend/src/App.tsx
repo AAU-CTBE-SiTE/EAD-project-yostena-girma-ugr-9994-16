@@ -7,6 +7,7 @@ import { BookingPage } from './pages/BookingPage'
 import { ClinicPage } from './pages/ClinicPage'
 import { PatientDashboard } from './pages/PatientDashboard'
 import { PsychiatristPage } from './pages/PsychiatristPage'
+import { PsychiatristProfilePage } from './pages/PsychiatristProfilePage'
 import { ReceptionPage } from './pages/ReceptionPage'
 import { SignInPage } from './pages/SignInPage'
 import { StaffPortalPage, StaffSignInPage } from './pages/StaffSignInPage'
@@ -43,6 +44,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<BookingPage />} />
       <Route path="/clinic" element={<ClinicPage />} />
+      <Route path="/psychiatrists/:id" element={<PsychiatristProfilePage />} />
       <Route path="/login" element={<SignInPage />} />
       <Route path="/appointments" element={<RequireAuth roles={['PATIENT']} loginPath="/login"><PatientDashboard /></RequireAuth>} />
       <Route path="/staff" element={<Navigate to={user ? homeFor(user) : '/staff/login'} replace />} />
