@@ -49,7 +49,7 @@ mvn -f backend/clinic-service/pom.xml spring-boot:run
 mvn -f backend/appointment-service/pom.xml spring-boot:run
 ```
 
-User Service requires `JWT_SECRET`, `USER_DB_HOST`, `USER_DB_PORT`, `USER_DB_NAME`, `USER_DB_USER`, and `USER_DB_PASSWORD`. Set `ADMIN_PASSWORD` to seed the first administrator account.
+User Service requires `JWT_SECRET`, `USER_DB_HOST`, `USER_DB_PORT`, `USER_DB_NAME`, `USER_DB_USER`, and `USER_DB_PASSWORD`. Set `ADMIN_PASSWORD`, `PATIENT_PASSWORD`, `RECEPTIONIST_PASSWORD`, and `PSYCHIATRIST_PASSWORD` to seed the local login accounts. The matching emails are `ADMIN_EMAIL`, `PATIENT_EMAIL`, `RECEPTIONIST_EMAIL`, and `PSYCHIATRIST_EMAIL`.
 
 Clinic Service requires the same `JWT_SECRET` plus `CLINIC_DB_HOST`, `CLINIC_DB_PORT`, `CLINIC_DB_NAME`, `CLINIC_DB_USER`, and `CLINIC_DB_PASSWORD`.
 
