@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiError, type ClinicInfo, type Fee, type Page, type Psychiatrist, type Slot } from '../api'
 import { useAuth } from '../auth'
 import { CashIcon, ClockIcon, ReceiptIcon, UploadIcon } from '../components/Icons'
@@ -145,9 +145,10 @@ export function BookingPage() {
             <article className="doctor-row" key={doctor.id}>
               <img className="avatar" src={portraitFor(doctor.id)} alt="" />
               <div>
-                <strong>{doctorName(doctor.firstName, doctor.lastName)}</strong>
+                <strong><Link to={`/psychiatrists/${doctor.id}`}>{doctorName(doctor.firstName, doctor.lastName)}</Link></strong>
                 <div className="meta">{specialtyLine(doctor.specializations.map((item) => item.name))}</div>
                 <p className="meta">{doctor.bio || 'Licensed psychiatrist providing calm, confidential consultation.'}</p>
+                <Link className="linkish" to={`/psychiatrists/${doctor.id}`}>View profile</Link>
                 <div className="kicker slot-label">Available 1-hour slots</div>
                 <div className="slots">
                   {(slots[doctor.id] || []).length === 0 && <span className="meta">No open slots in the next few days.</span>}
