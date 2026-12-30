@@ -118,6 +118,8 @@ Verify:
 - Patient registration: `POST http://localhost:8080/api/auth/register`
 - Login: `POST http://localhost:8080/api/auth/login`
 - User management (administrator JWT): `GET http://localhost:8080/api/users`
+- Receptionist patient lookup (receptionist JWT): `GET http://localhost:8080/api/users?role=PATIENT`
+- Patient name lookup (psychiatrist JWT): `GET http://localhost:8080/api/users/{id}`
 - Clinic information: `GET http://localhost:8080/api/clinic`
 - Psychiatrists: `GET http://localhost:8080/api/psychiatrists`
 - Available slots: `GET http://localhost:8080/api/availability/slots?psychiatristId=1&date=2026-12-28`
