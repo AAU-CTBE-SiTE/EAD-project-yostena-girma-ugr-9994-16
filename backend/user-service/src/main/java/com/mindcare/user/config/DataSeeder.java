@@ -45,29 +45,70 @@ public class DataSeeder implements ApplicationRunner {
     @Transactional
     public void run(ApplicationArguments args) {
         roleCatalogService.ensureDefaultRoles();
-        seedAdministrator();
+        seedAccount(
+                seedProperties.getAdminEmail(),
+                seedProperties.getAdminPassword(),
+                seedProperties.getAdminFirstName(),
+                seedProperties.getAdminLastName(),
+                RoleName.ADMINISTRATOR,
+                "ADMIN_PASSWORD"
+        );
+        seedAccount(
+                seedProperties.getPatientEmail(),
+                seedProperties.getPatientPassword(),
+                seedProperties.getPatientFirstName(),
+                seedProperties.getPatientLastName(),
+                RoleName.PATIENT,
+                "PATIENT_PASSWORD"
+        );
+        seedAccount(
+                seedProperties.getReceptionistEmail(),
+                seedProperties.getReceptionistPassword(),
+                seedProperties.getReceptionistFirstName(),
+                seedProperties.getReceptionistLastName(),
+                RoleName.RECEPTIONIST,
+                "RECEPTIONIST_PASSWORD"
+        );
+        seedAccount(
+                seedProperties.getPsychiatristEmail(),
+                seedProperties.getPsychiatristPassword(),
+                seedProperties.getPsychiatristFirstName(),
+                seedProperties.getPsychiatristLastName(),
+                RoleName.PSYCHIATRIST,
+                "PSYCHIATRIST_PASSWORD"
+        );
     }
 
-    private void seedAdministrator() {
-        String password = seedProperties.getAdminPassword();
+    private void seedAccount(
+            String emailValue,
+            String password,
+            String firstName,
+            String lastName,
+            RoleName roleName,
+            String passwordVariable
+    ) {
         if (password == null || password.isBlank()) {
-            log.warn("ADMIN_PASSWORD is not set; default administrator account was not created");
+            log.warn("{} is not set; default {} account was not created", passwordVariable, roleName);
             return;
         }
-        String email = seedProperties.getAdminEmail().trim().toLowerCase(Locale.ROOT);
+        if (emailValue == null || emailValue.isBlank()) {
+            log.warn("Email is not set; default {} account was not created", roleName);
+            return;
+        }
+        String email = emailValue.trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailIgnoreCase(email)) {
             return;
         }
 
-        Role adminRole = roleCatalogService.requireRole(RoleName.ADMINISTRATOR);
-        User admin = new User();
-        admin.setEmail(email);
-        admin.setPasswordHash(passwordEncoder.encode(password));
-        admin.setFirstName(seedProperties.getAdminFirstName());
-        admin.setLastName(seedProperties.getAdminLastName());
-        admin.setActive(true);
-        admin.setRoles(new HashSet<>(Set.of(adminRole)));
-        userRepository.save(admin);
-        log.info("Seeded administrator account {}", email);
+        Role role = roleCatalogService.requireRole(roleName);
+        User user = new User();
+        user.setEmail(email);
+        user.setPasswordHash(passwordEncoder.encode(password));
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
+        user.setActive(true);
+        user.setRoles(new HashSet<>(Set.of(role)));
+        userRepository.save(user);
+        log.info("Seeded {} account {}", roleName, email);
     }
 }
