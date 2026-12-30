@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { api, ApiError, type Appointment, type Availability, type Page, type Psychiatrist, type Slot } from '../api'
+import { api, ApiError, type Appointment, type Availability, type Page, type Psychiatrist, type Slot, type User } from '../api'
 import { useAuth } from '../auth'
 import { BellIcon, CalendarIcon, ClockIcon } from '../components/Icons'
 import { AppShell } from '../components/Layout'
@@ -9,6 +9,7 @@ import {
   doctorName,
   formatDate,
   formatRange,
+  fullName,
   isoDate,
   nextDates,
   normalizeTime,
@@ -23,6 +24,7 @@ export function PsychiatristPage() {
   const { token, user } = useAuth()
   const [profile, setProfile] = useState<Psychiatrist | null>(null)
   const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [patients, setPatients] = useState<Record<number, User>>({})
   const [date, setDate] = useState(isoDate(new Date()))
   const [availability, setAvailability] = useState<Availability[]>([])
   const [openSlots, setOpenSlots] = useState<Slot[]>([])
@@ -38,6 +40,9 @@ export function PsychiatristPage() {
     try {
       const page = await api<Page<Appointment>>('/api/appointments?page=0&size=50', {}, token)
       setAppointments(page.content)
+      const ids = [...new Set(page.content.map((item) => item.patientId))]
+      const loaded = await Promise.all(ids.map((id) => api<User>(`/api/users/${id}`, {}, token).catch(() => null)))
+      setPatients(Object.fromEntries(loaded.filter(Boolean).map((item) => [item!.id, item!])))
       const doctors = await api<Page<Psychiatrist>>('/api/psychiatrists?page=0&size=50')
       const mine = doctors.content.find((item) => item.userId === user?.id) ?? null
       setProfile(mine)
@@ -186,7 +191,7 @@ export function PsychiatristPage() {
                   <span>{formatDate(item.appointmentDate)} · {formatRange(item.startTime, item.endTime)}</span>
                   <span className={statusClass(item.status)}>{statusLabel(item.status)}</span>
                 </div>
-                <strong>Patient #{item.patientId}</strong>
+                <strong>{patients[item.patientId] ? fullName(patients[item.patientId].firstName, patients[item.patientId].lastName) : `Patient #${item.patientId}`}</strong>
                 <div className="meta">{item.reason || '1-hour consultation'} · {item.durationMinutes} min</div>
               </div>
               <span className="tiny">{item.status === 'CANCELLED' ? 'Slot Reopened' : 'Consultation'}</span>
