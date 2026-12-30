@@ -60,6 +60,18 @@ mindcare:
     admin-password: ${ADMIN_PASSWORD:}
     admin-first-name: ${ADMIN_FIRST_NAME:System}
     admin-last-name: ${ADMIN_LAST_NAME:Administrator}
+    patient-email: ${PATIENT_EMAIL:hana@mindcare.local}
+    patient-password: ${PATIENT_PASSWORD:}
+    patient-first-name: ${PATIENT_FIRST_NAME:Hana}
+    patient-last-name: ${PATIENT_LAST_NAME:Bekele}
+    receptionist-email: ${RECEPTIONIST_EMAIL:marta@mindcare.local}
+    receptionist-password: ${RECEPTIONIST_PASSWORD:}
+    receptionist-first-name: ${RECEPTIONIST_FIRST_NAME:Marta}
+    receptionist-last-name: ${RECEPTIONIST_LAST_NAME:Ali}
+    psychiatrist-email: ${PSYCHIATRIST_EMAIL:selam214257@mindcare.local}
+    psychiatrist-password: ${PSYCHIATRIST_PASSWORD:}
+    psychiatrist-first-name: ${PSYCHIATRIST_FIRST_NAME:Selam}
+    psychiatrist-last-name: ${PSYCHIATRIST_LAST_NAME:Tadesse}
 
 ---
 spring:
